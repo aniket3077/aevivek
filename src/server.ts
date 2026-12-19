@@ -2,6 +2,54 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { VIDEO_PROJECTS } from "./data/videos";
+
+const ALLOWED_VIDEO_IDS = new Set(VIDEO_PROJECTS.map((v) => v.id));
+
+async function handleVideoStreamRequest(request: Request, videoId: string): Promise<Response> {
+  if (!ALLOWED_VIDEO_IDS.has(videoId)) {
+    return new Response("Video not found", { status: 404 });
+  }
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return new Response("Method not allowed", { status: 405 });
+  }
+
+  const upstreamUrl = `https://drive.usercontent.google.com/download?id=${encodeURIComponent(videoId)}&export=download&confirm=t`;
+  const upstreamHeaders = new Headers();
+  const range = request.headers.get("range");
+  if (range) {
+    upstreamHeaders.set("range", range);
+  }
+
+  const upstream = await fetch(upstreamUrl, {
+    method: request.method,
+    headers: upstreamHeaders,
+    redirect: "follow",
+  });
+
+  if (!upstream.ok && upstream.status !== 206) {
+    return new Response("Upstream video unavailable", { status: upstream.status });
+  }
+
+  const responseHeaders = new Headers();
+  const passthroughHeaders = ["content-type", "content-length", "content-range", "accept-ranges"];
+  for (const name of passthroughHeaders) {
+    const val = upstream.headers.get(name);
+    if (val) responseHeaders.set(name, val);
+  }
+  if (!responseHeaders.has("content-type")) {
+    responseHeaders.set("content-type", "video/mp4");
+  }
+  if (!responseHeaders.has("accept-ranges")) {
+    responseHeaders.set("accept-ranges", "bytes");
+  }
+  responseHeaders.set("cache-control", "public, max-age=3600");
+
+  return new Response(request.method === "HEAD" ? null : upstream.body, {
+    status: upstream.status,
+    headers: responseHeaders,
+  });
+}
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -47,6 +95,12 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const url = new URL(request.url);
+      if (url.pathname.startsWith("/api/video/")) {
+        const videoId = url.pathname.slice("/api/video/".length).replace(/\/+$/, "");
+        return await handleVideoStreamRequest(request, videoId);
+      }
+
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);

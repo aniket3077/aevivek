@@ -7,7 +7,7 @@ const STATS = [
 
 export function Stats() {
   return (
-    <section className="bg-foreground py-14 text-background md:py-16">
+    <section className="relative z-10 bg-foreground py-14 text-background md:py-16">
       <div className="mx-auto grid max-w-[1400px] grid-cols-2 gap-10 px-6 md:grid-cols-4 md:px-12">
         {STATS.map((s) => (
           <div key={s.value} data-reveal className="reveal text-center">

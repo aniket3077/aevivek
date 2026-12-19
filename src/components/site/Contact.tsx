@@ -1,15 +1,39 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowUpRight } from "lucide-react";
 import { MagneticButton } from "./MagneticButton";
 import { KeyframeDiamond } from "./EditingDecor";
+import { ContactOrb } from "@/components/three/ContactOrb";
+import { animateStaggerReveal } from "@/lib/motion";
+import { DRIVE_PORTFOLIO_URL } from "@/data/videos";
 import { sendContactEmail } from "@/lib/resend";
 
 const FIELD =
-  "w-full border-b border-border bg-transparent py-3 text-sm text-foreground placeholder:text-muted-foreground/70 focus:border-primary focus:outline-none transition-colors";
+  "w-full border-b border-white/15 bg-transparent py-3 text-sm text-white placeholder:text-white/35 focus:border-white focus:outline-none transition-colors";
 
 export function Contact() {
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    const el = headingRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          animateStaggerReveal(el.querySelectorAll("[data-contact-line]"), {
+            staggerMs: 90,
+            duration: 900,
+          });
+          io.disconnect();
+        }
+      },
+      { threshold: 0.2 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -42,29 +66,61 @@ export function Contact() {
   };
 
   return (
-    <section id="contact" className="grain relative border-t border-border py-24 md:py-32">
+    <section
+      id="contact"
+      className="grain relative z-10 border-t border-white/10 bg-[#060608]/95 py-24 md:py-32"
+    >
       <div className="mx-auto max-w-[1400px] px-6 md:px-12">
         <div className="mb-4 flex items-center gap-3">
-          <KeyframeDiamond />
-          <p className="label-mono">Contact</p>
+          <KeyframeDiamond className="border-white/80 bg-white/30" />
+          <p className="label-mono text-white/60">Contact</p>
         </div>
 
-        <h2 className="display-xl max-w-5xl text-[clamp(2.6rem,9vw,7.5rem)]">
-          Have nature footage?
-          <br />
-          Let's make it <span className="text-primary">watchable.</span>
-        </h2>
+        <div className="grid items-center gap-8 lg:grid-cols-[1fr_auto]">
+          <h2
+            ref={headingRef}
+            className="display-xl max-w-5xl text-[clamp(2.8rem,8.8vw,7.4rem)] text-white"
+          >
+            <span data-contact-line className="block">
+              Let&apos;s Create
+            </span>
+            <span data-contact-line className="silver-text block">
+              Something
+            </span>
+          </h2>
 
-        <div className="mt-10 grid gap-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
+          <div className="hidden justify-center lg:flex">
+            <ContactOrb />
+          </div>
+        </div>
+
+        <div className="mt-12 grid gap-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
           <div>
-            <p className="editorial max-w-md text-xl text-muted-foreground md:text-2xl">
-              Available for nature film editing, wildlife reels, landscape edits, documentaries,
-              and creative outdoor collaborations.
+            <p className="editorial max-w-md text-xl text-white/70 md:text-2xl">
+              Available for nature film editing, wildlife reels, landscape edits, documentaries, and
+              creative collaborations.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <MagneticButton href="#contact-form">Start a Project</MagneticButton>
-              <MagneticButton href="https://www.instagram.com/ae.vivekk" variant="outline">
-                Instagram
+              <MagneticButton href="#contact-form" className="rounded-full">
+                Start a Project
+              </MagneticButton>
+              <MagneticButton
+                href="https://www.instagram.com/ae.vivekk"
+                variant="outline"
+                external
+                className="rounded-full"
+              >
+                <span>Instagram</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </MagneticButton>
+              <MagneticButton
+                href={DRIVE_PORTFOLIO_URL}
+                variant="outline"
+                external
+                className="rounded-full"
+              >
+                <span>Drive Archive</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
               </MagneticButton>
             </div>
 
@@ -72,29 +128,46 @@ export function Contact() {
               {Array.from({ length: 40 }).map((_, i) => (
                 <span
                   key={i}
-                  className={`h-6 w-full origin-bottom ${i % 5 === 0 ? "bg-primary/60" : "bg-secondary"}`}
+                  className={`h-6 w-full origin-bottom ${
+                    i % 5 === 0 ? "bg-white/60" : "bg-white/10"
+                  }`}
                   style={{ height: `${8 + ((i * 11) % 22)}px` }}
                 />
               ))}
             </div>
           </div>
 
-          <form id="contact-form" className="grid gap-6 sm:grid-cols-2" onSubmit={handleSubmit}>
+          <form
+            id="contact-form"
+            className="grid gap-6 border border-white/10 bg-[#0c0c10]/80 p-6 backdrop-blur-md sm:grid-cols-2 md:p-8"
+            onSubmit={handleSubmit}
+          >
             <label className="block">
-              <span className="label-mono">Name</span>
+              <span className="label-mono text-white/60">Name</span>
               <input required name="name" className={FIELD} placeholder="Your name" />
             </label>
             <label className="block">
-              <span className="label-mono">Email</span>
-              <input required type="email" name="email" className={FIELD} placeholder="you@email.com" />
+              <span className="label-mono text-white/60">Email</span>
+              <input
+                required
+                type="email"
+                name="email"
+                className={FIELD}
+                placeholder="you@email.com"
+              />
             </label>
             <label className="block">
-              <span className="label-mono">Mobile No</span>
+              <span className="label-mono text-white/60">Mobile No</span>
               <input type="tel" name="phone" className={FIELD} placeholder="+1 (555) 000-0000" />
             </label>
             <label className="block">
-              <span className="label-mono">Project Type</span>
-              <select name="projectType" defaultValue="" className={FIELD} required>
+              <span className="label-mono text-white/60">Project Type</span>
+              <select
+                name="projectType"
+                defaultValue=""
+                className={`${FIELD} bg-[#0c0c10]`}
+                required
+              >
                 <option value="" disabled>
                   Select
                 </option>
@@ -106,8 +179,8 @@ export function Contact() {
               </select>
             </label>
             <label className="block">
-              <span className="label-mono">Budget</span>
-              <select name="budget" defaultValue="" className={FIELD} required>
+              <span className="label-mono text-white/60">Budget</span>
+              <select name="budget" defaultValue="" className={`${FIELD} bg-[#0c0c10]`} required>
                 <option value="" disabled>
                   Select
                 </option>
@@ -118,7 +191,7 @@ export function Contact() {
               </select>
             </label>
             <label className="block sm:col-span-2">
-              <span className="label-mono">Project Details</span>
+              <span className="label-mono text-white/60">Project Details</span>
               <textarea
                 required
                 name="details"
@@ -128,35 +201,31 @@ export function Contact() {
               />
             </label>
 
-            <div className="sm:col-span-2 flex flex-wrap items-center gap-5">
+            <div className="flex flex-wrap items-center gap-5 sm:col-span-2">
               <button
                 type="submit"
                 disabled={loading}
-                className="bg-primary px-8 py-4 font-mono text-[0.7rem] tracking-[0.22em] text-primary-foreground uppercase transition-colors duration-300 hover:bg-foreground hover:text-background disabled:opacity-50"
+                className="cursor-pointer rounded-full bg-gradient-to-br from-white to-zinc-300 px-8 py-4 font-mono text-[0.7rem] tracking-[0.22em] text-[#060608] uppercase transition-all duration-300 hover:from-white hover:to-white disabled:opacity-50"
               >
                 {loading ? "Sending…" : "Send Inquiry"}
               </button>
               {sent && (
-                <p className="animate-fade-in label-mono text-primary">
-                  Inquiry sent — I'll reply shortly.
+                <p className="animate-fade-in label-mono text-white">
+                  Inquiry sent — I&apos;ll reply shortly.
                 </p>
               )}
-              {errorMsg && (
-                <p className="animate-fade-in label-mono text-destructive">
-                  {errorMsg}
-                </p>
-              )}
+              {errorMsg && <p className="animate-fade-in label-mono text-red-400">{errorMsg}</p>}
             </div>
           </form>
         </div>
       </div>
 
-      <footer className="mx-auto mt-24 max-w-[1400px] border-t border-border px-6 pt-8 md:px-12">
+      <footer className="mx-auto mt-24 max-w-[1400px] border-t border-white/10 px-6 pt-8 md:px-12">
         <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
-          <span className="display-xl text-3xl">
-            AE.<span className="text-primary">VIVEK</span>
+          <span className="display-xl text-3xl text-white">
+            AE.<span className="silver-text">VIVEK</span>
           </span>
-          <p className="label-mono">Nature Videographer | Video Editor — © 2026</p>
+          <p className="label-mono text-white/50">Nature Videographer | Video Editor — © 2026</p>
         </div>
       </footer>
     </section>

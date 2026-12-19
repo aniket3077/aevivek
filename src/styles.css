@@ -38,27 +38,27 @@
 
 :root {
   --radius: 0.9rem;
-  --background: oklch(0.972 0.005 85);
-  --foreground: oklch(0.13 0 0);
-  --paper: oklch(0.972 0.005 85);
-  --ink: oklch(0.11 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.13 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.13 0 0);
-  --primary: oklch(0.13 0 0);
-  --primary-foreground: oklch(0.985 0.004 85);
-  --secondary: oklch(0.935 0.006 85);
-  --secondary-foreground: oklch(0.13 0 0);
-  --muted: oklch(0.935 0.006 85);
-  --muted-foreground: oklch(0.5 0 0);
-  --accent: oklch(0.13 0 0);
-  --accent-foreground: oklch(0.985 0.004 85);
-  --destructive: oklch(0.55 0.2 27);
-  --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0 0 0 / 12%);
-  --input: oklch(0 0 0 / 16%);
-  --ring: oklch(0.13 0 0);
+  --background: #060608;
+  --foreground: #f4f4f0;
+  --paper: #f4f4f0;
+  --ink: #060608;
+  --card: #0c0c10;
+  --card-foreground: #f4f4f0;
+  --popover: #0c0c10;
+  --popover-foreground: #f4f4f0;
+  --primary: #e4e4e7;
+  --primary-foreground: #060608;
+  --secondary: #141419;
+  --secondary-foreground: #f4f4f0;
+  --muted: #141419;
+  --muted-foreground: #94969e;
+  --accent: #d4d4d8;
+  --accent-foreground: #060608;
+  --destructive: oklch(0.62 0.21 25);
+  --destructive-foreground: #ffffff;
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.16);
+  --ring: #d4d4d8;
 }
 
 @layer base {
@@ -68,6 +68,7 @@
 
   html {
     scroll-behavior: smooth;
+    color-scheme: dark;
   }
 
   body {
@@ -79,8 +80,8 @@
   }
 
   ::selection {
-    background: var(--color-primary);
-    color: var(--color-primary-foreground);
+    background: #f4f4f0;
+    color: #060608;
   }
 }
 
@@ -92,10 +93,17 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    opacity: 0.035;
-    mix-blend-mode: multiply;
+    opacity: 0.04;
+    mix-blend-mode: screen;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
   }
+}
+
+@utility silver-text {
+  background: linear-gradient(135deg, #ffffff 0%, #d4d4d8 45%, #8f9199 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 @utility display-xl {
@@ -130,8 +138,8 @@
   opacity: 0;
   transform: translateY(28px);
   transition:
-    opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
-    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+    opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
   &[data-visible="true"] {
     opacity: 1;
     transform: none;
@@ -145,15 +153,6 @@
   }
   50% {
     transform: translateY(-10px);
-  }
-}
-
-@keyframes playhead {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(100%);
   }
 }
 
@@ -184,6 +183,21 @@
   animation: marquee 28s linear infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .float-soft,
+  .marquee-track {
+    animation: none !important;
+  }
+}
+
 /* Hide Lovable watermark / badge */
 #lovable-badge,
 .lovable-badge,
@@ -202,4 +216,3 @@ a[href*="lovable.dev"] {
   left: -9999px !important;
   top: -9999px !important;
 }
-

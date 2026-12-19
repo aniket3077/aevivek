@@ -2,8 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Nav } from "@/components/site/Nav";
 import { Hero } from "@/components/site/Hero";
 import { Stats } from "@/components/site/Stats";
-import { About, Instagram, Process, Reels, Services, Tools, Work } from "@/components/site/Sections";
+import { About, Process, Services, Tools, Work } from "@/components/site/Sections";
 import { Contact } from "@/components/site/Contact";
+import { CustomCursor } from "@/components/site/CustomCursor";
+import { StudioScene } from "@/components/three/StudioScene";
+import { ShowreelSection } from "@/components/portfolio/ShowreelSection";
 import { useReveal } from "@/components/site/useReveal";
 
 const TITLE = "AE.VIVEK — Nature Videographer & Video Editor";
@@ -28,17 +31,18 @@ function Index() {
   useReveal();
 
   return (
-    <main className="relative">
+    <main className="relative min-h-screen overflow-x-clip bg-[#060608] text-[#f4f4f0]">
+      <StudioScene />
+      <CustomCursor />
       <Nav />
       <Hero />
       <Stats />
+      <ShowreelSection />
       <Tools />
       <Work />
-      <Reels />
       <About />
       <Process />
       <Services />
-      <Instagram />
       <Contact />
     </main>
   );
