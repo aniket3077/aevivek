@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from "react";
 import { motion, useScroll, useTransform, useMotionValueEvent } from "framer-motion";
 import { ArrowUpRight, Play } from "lucide-react";
-import { DRIVE_PORTFOLIO_URL, VIDEO_PROJECTS, type VideoProject } from "@/data/videos";
+import { DRIVE_PORTFOLIO_URL, type VideoProject } from "@/data/videos";
+import { usePortfolioData } from "@/hooks/usePortfolioData";
 import { VideoModal } from "@/components/portfolio/VideoPortfolio";
 
 const FEATURED_DRIVE_IDS = [
@@ -34,16 +35,19 @@ function TileThumbnail({ video }: { video: VideoProject }) {
 }
 
 export function AboutMotionTiles() {
+  const { portfolio } = usePortfolioData();
   const containerRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [playingVideo, setPlayingVideo] = useState<VideoProject | null>(null);
 
   const tiles = useMemo(() => {
-    const selected = FEATURED_DRIVE_IDS.map((id) => VIDEO_PROJECTS.find((v) => v.id === id)).filter(
-      (v): v is VideoProject => Boolean(v),
-    );
-    return selected.length > 0 ? selected : VIDEO_PROJECTS.slice(0, 7);
-  }, []);
+    const preferred = FEATURED_DRIVE_IDS.map((id) =>
+      portfolio.projects.find((v) => v.id === id),
+    ).filter((v): v is VideoProject => Boolean(v));
+    const seen = new Set(preferred.map((v) => v.id));
+    const extras = portfolio.projects.filter((v) => !seen.has(v.id));
+    return [...preferred, ...extras].slice(0, 7);
+  }, [portfolio.projects]);
 
   const { scrollYProgress } = useScroll({
     target: containerRef,

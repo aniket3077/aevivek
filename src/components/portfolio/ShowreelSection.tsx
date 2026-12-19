@@ -1,16 +1,17 @@
 import { useState } from "react";
 import { Play } from "lucide-react";
 import showreelImg from "@/assets/showreel.jpg";
-import { VIDEO_PROJECTS } from "@/data/videos";
+import { usePortfolioData } from "@/hooks/usePortfolioData";
 import { KeyframeDiamond } from "@/components/site/EditingDecor";
 import { VideoModal } from "./VideoPortfolio";
 
 export function ShowreelSection() {
+  const { portfolio } = usePortfolioData();
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
 
   // Use the first verified Drive portfolio film as the playable preview for the modal
-  const featuredPreview = VIDEO_PROJECTS[0] ?? null;
+  const featuredPreview = portfolio.projects[0] ?? null;
 
   return (
     <section

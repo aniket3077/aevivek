@@ -2,12 +2,11 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
-import { VIDEO_PROJECTS } from "./data/videos";
-
-const ALLOWED_VIDEO_IDS = new Set(VIDEO_PROJECTS.map((v) => v.id));
+import { fetchLivePortfolio, isAllowedDriveVideoId } from "./lib/drive-sync";
 
 async function handleVideoStreamRequest(request: Request, videoId: string): Promise<Response> {
-  if (!ALLOWED_VIDEO_IDS.has(videoId)) {
+  const allowed = await isAllowedDriveVideoId(videoId);
+  if (!allowed) {
     return new Response("Video not found", { status: 404 });
   }
   if (request.method !== "GET" && request.method !== "HEAD") {
@@ -48,6 +47,21 @@ async function handleVideoStreamRequest(request: Request, videoId: string): Prom
   return new Response(request.method === "HEAD" ? null : upstream.body, {
     status: upstream.status,
     headers: responseHeaders,
+  });
+}
+
+async function handlePortfolioRequest(request: Request, url: URL): Promise<Response> {
+  if (request.method !== "GET") {
+    return new Response("Method not allowed", { status: 405 });
+  }
+  const forceRefresh = url.searchParams.get("refresh") === "1";
+  const payload = await fetchLivePortfolio(forceRefresh);
+  return new Response(JSON.stringify(payload), {
+    status: 200,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store, max-age=0",
+    },
   });
 }
 
@@ -96,6 +110,9 @@ export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       const url = new URL(request.url);
+      if (url.pathname === "/api/portfolio") {
+        return await handlePortfolioRequest(request, url);
+      }
       if (url.pathname.startsWith("/api/video/")) {
         const videoId = url.pathname.slice("/api/video/".length).replace(/\/+$/, "");
         return await handleVideoStreamRequest(request, videoId);

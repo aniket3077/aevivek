@@ -1,5 +1,4 @@
-export type VideoCategory =
-  "Commercials" | "Cultural & Heritage" | "Events" | "Real Estate Edits" | "Wet'nJoy";
+export type VideoCategory = string;
 
 export interface VideoProject {
   id: string;
@@ -13,19 +12,36 @@ export interface VideoProject {
   fallbackThumbnailUrl: string;
 }
 
+export interface PortfolioPayload {
+  projects: VideoProject[];
+  categories: string[];
+  categoryFolders: Record<string, string>;
+  featuredByCategory: VideoProject[];
+  syncedAt: string;
+}
+
+export const ROOT_DRIVE_FOLDER_ID = "1R6Kl5cAAljeVCI8PDDs65Mh94ASJv4tz";
+
 export const DRIVE_PORTFOLIO_URL =
   "https://drive.google.com/drive/folders/1R6Kl5cAAljeVCI8PDDs65Mh94ASJv4tz?usp=drive_link";
 
-export const VIDEO_CATEGORIES: readonly ("All Projects" | VideoCategory)[] = [
-  "All Projects",
-  "Commercials",
-  "Cultural & Heritage",
-  "Events",
-  "Real Estate Edits",
-  "Wet'nJoy",
-] as const;
+export const CATEGORY_FOLDER_URLS: Record<string, string> = {
+  Commercials: "https://drive.google.com/drive/folders/1ZAWF0ylhjx4VYLzfSqTtJ5u5KwTsoumt",
+  "Cultural & Heritage": "https://drive.google.com/drive/folders/1Gb8S9j6atfB9Cqs5UPuRi_l3jL9Q8MoV",
+  Events: "https://drive.google.com/drive/folders/1tbMfpXJg1WxCRZfHlAgIAMjPvIdfsodk",
+  "Real Estate Edits": "https://drive.google.com/drive/folders/1qJy_54i0XeGsGIe_lwj-JmqoAYKJb6kM",
+  "Wet'nJoy": "https://drive.google.com/drive/folders/1XFK5cPkhkMcJbln-m_Gdda2ZVzbhBrT6",
+};
 
-function createVideo(
+const PREFERRED_CATEGORY_VIDEO_IDS: Record<string, string> = {
+  Commercials: "1NxVAiKr2Fb5iUleBtTb9urHqjBM-egAT", // Humsafar Travels
+  "Cultural & Heritage": "1OrWoaxRaPqpVuE47IgUsE34hgNv9gSqZ", // Maharaja
+  Events: "1-6zQFUUW_m3B24Z_lROBjywAlyj9Plc_", // Lupin 1
+  "Real Estate Edits": "1patdMmjVTl872O0-p974yCgItJcSyqFi", // Pawar SkyOra 5
+  "Wet'nJoy": "13NQhC7CL3bXmx3erORElQDkWj2xF6kKy", // WetnJoy 1
+};
+
+export function createVideo(
   id: string,
   fileName: string,
   title: string,
@@ -139,3 +155,41 @@ export const VIDEO_PROJECTS: VideoProject[] = [
   createVideo("13NQhC7CL3bXmx3erORElQDkWj2xF6kKy", "WetnJoy_1.MP4", "WetnJoy 1", "Wet'nJoy"),
   createVideo("1DT9OD94ASouTnmVPHjHol2W8FmjUg3ek", "WetnJoy_2.MP4", "WetnJoy 2", "Wet'nJoy"),
 ];
+
+export function buildPortfolioPayload(
+  projects: VideoProject[],
+  categoryFolders: Record<string, string>,
+  syncedAt = new Date().toISOString(),
+): PortfolioPayload {
+  const uniqueCategories: string[] = [];
+  for (const name of Object.keys(categoryFolders)) {
+    if (!uniqueCategories.includes(name)) uniqueCategories.push(name);
+  }
+  for (const p of projects) {
+    if (!uniqueCategories.includes(p.category)) uniqueCategories.push(p.category);
+  }
+
+  const featuredByCategory = uniqueCategories
+    .map((category) => {
+      const preferredId = PREFERRED_CATEGORY_VIDEO_IDS[category];
+      return (
+        (preferredId ? projects.find((v) => v.id === preferredId) : undefined) ??
+        projects.find((v) => v.category === category)
+      );
+    })
+    .filter((v): v is VideoProject => Boolean(v));
+
+  return {
+    projects,
+    categories: ["All Projects", ...uniqueCategories],
+    categoryFolders,
+    featuredByCategory,
+    syncedAt,
+  };
+}
+
+export const INITIAL_PORTFOLIO_PAYLOAD: PortfolioPayload = buildPortfolioPayload(
+  VIDEO_PROJECTS,
+  CATEGORY_FOLDER_URLS,
+  "static",
+);
