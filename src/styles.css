@@ -83,6 +83,16 @@
     background: #f4f4f0;
     color: #060608;
   }
+
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill,
+  select:-webkit-autofill {
+    -webkit-text-fill-color: #f4f4f0;
+    -webkit-box-shadow: 0 0 0 1000px #0c0c10 inset;
+    transition: background-color 5000s ease-in-out 0s;
+  }
 }
 
 /* Film grain overlay */

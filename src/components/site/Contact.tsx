@@ -1,19 +1,39 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Mail } from "lucide-react";
 import { MagneticButton } from "./MagneticButton";
 import { KeyframeDiamond } from "./EditingDecor";
 import { ContactOrb } from "@/components/three/ContactOrb";
 import { animateStaggerReveal } from "@/lib/motion";
 import { DRIVE_PORTFOLIO_URL } from "@/data/videos";
-import { sendContactEmail } from "@/lib/resend";
+import { sendContactEmail, type ContactFormData } from "@/lib/resend";
 
 const FIELD =
   "w-full border-b border-white/15 bg-transparent py-3 text-sm text-white placeholder:text-white/35 focus:border-white focus:outline-none transition-colors";
+
+const CONTACT_EMAIL = "ig@aevivekk.in";
+
+function buildMailtoHref(data: ContactFormData, toEmail = CONTACT_EMAIL): string {
+  const subject = encodeURIComponent(`Project Inquiry: ${data.projectType} (${data.name})`);
+  const body = encodeURIComponent(
+    [
+      `Name: ${data.name}`,
+      `Email: ${data.email}`,
+      `Mobile No: ${data.phone || "N/A"}`,
+      `Project Type: ${data.projectType}`,
+      `Budget: ${data.budget}`,
+      "",
+      "Project Details:",
+      data.details,
+    ].join("\n"),
+  );
+  return `mailto:${toEmail}?subject=${subject}&body=${body}`;
+}
 
 export function Contact() {
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [fallbackMailto, setFallbackMailto] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -38,28 +58,33 @@ export function Contact() {
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
+    setSent(false);
     setErrorMsg(null);
+    setFallbackMailto(null);
 
     const formData = new FormData(e.currentTarget);
-    const data = {
-      name: formData.get("name") as string,
-      email: formData.get("email") as string,
-      phone: formData.get("phone") as string,
+    const data: ContactFormData = {
+      name: (formData.get("name") as string).trim(),
+      email: (formData.get("email") as string).trim(),
+      phone: (formData.get("phone") as string | null)?.trim() || "",
       projectType: formData.get("projectType") as string,
       budget: formData.get("budget") as string,
-      details: formData.get("details") as string,
+      details: (formData.get("details") as string).trim(),
     };
 
     try {
       const res = await sendContactEmail({ data });
       if (res.success) {
         setSent(true);
+        e.currentTarget.reset();
       } else {
-        setErrorMsg(res.error || "Failed to send message. Please try again.");
+        setErrorMsg(res.error || "Failed to send message. Please email directly below.");
+        setFallbackMailto(buildMailtoHref(data, res.toEmail || CONTACT_EMAIL));
       }
     } catch (err) {
       console.error(err);
-      setErrorMsg("An unexpected error occurred. Please try again later.");
+      setErrorMsg("Direct delivery failed. You can send your inquiry via your email app below.");
+      setFallbackMailto(buildMailtoHref(data));
     } finally {
       setLoading(false);
     }
@@ -103,6 +128,14 @@ export function Contact() {
             <div className="mt-8 flex flex-wrap gap-3">
               <MagneticButton href="#contact-form" className="rounded-full">
                 Start a Project
+              </MagneticButton>
+              <MagneticButton
+                href={`mailto:${CONTACT_EMAIL}`}
+                variant="outline"
+                className="rounded-full"
+              >
+                <Mail className="h-3.5 w-3.5" />
+                <span>{CONTACT_EMAIL}</span>
               </MagneticButton>
               <MagneticButton
                 href="https://www.instagram.com/ae.vivekk"
@@ -201,20 +234,38 @@ export function Contact() {
               />
             </label>
 
-            <div className="flex flex-wrap items-center gap-5 sm:col-span-2">
-              <button
-                type="submit"
-                disabled={loading}
-                className="cursor-pointer rounded-full bg-gradient-to-br from-white to-zinc-300 px-8 py-4 font-mono text-[0.7rem] tracking-[0.22em] text-[#060608] uppercase transition-all duration-300 hover:from-white hover:to-white disabled:opacity-50"
-              >
-                {loading ? "Sending…" : "Send Inquiry"}
-              </button>
-              {sent && (
-                <p className="animate-fade-in label-mono text-white">
-                  Inquiry sent — I&apos;ll reply shortly.
-                </p>
+            <div className="flex flex-col gap-3 sm:col-span-2">
+              <div className="flex flex-wrap items-center gap-4">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="cursor-pointer rounded-full bg-gradient-to-br from-white to-zinc-300 px-8 py-4 font-mono text-[0.7rem] tracking-[0.22em] text-[#060608] uppercase transition-all duration-300 hover:from-white hover:to-white disabled:opacity-50"
+                >
+                  {loading ? "Sending…" : "Send Inquiry"}
+                </button>
+                {sent && (
+                  <p className="animate-fade-in label-mono text-white">
+                    Inquiry sent — I&apos;ll reply shortly.
+                  </p>
+                )}
+              </div>
+
+              {errorMsg && (
+                <div className="animate-fade-in flex flex-wrap items-center justify-between gap-3 border border-red-400/25 bg-red-950/20 px-4 py-3">
+                  <p className="font-mono text-[0.65rem] tracking-[0.12em] text-red-300">
+                    {errorMsg}
+                  </p>
+                  {fallbackMailto && (
+                    <a
+                      href={fallbackMailto}
+                      className="inline-flex shrink-0 items-center gap-1.5 border border-white/25 bg-white px-3.5 py-2 font-mono text-[0.6rem] tracking-[0.16em] text-[#060608] uppercase transition-colors hover:bg-zinc-200"
+                    >
+                      <Mail className="h-3.5 w-3.5" />
+                      <span>Send via Email App</span>
+                    </a>
+                  )}
+                </div>
               )}
-              {errorMsg && <p className="animate-fade-in label-mono text-red-400">{errorMsg}</p>}
             </div>
           </form>
         </div>

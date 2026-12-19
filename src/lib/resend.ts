@@ -10,23 +10,37 @@ export type ContactFormData = {
   details: string;
 };
 
+function getEnvVar(name: string): string | undefined {
+  const netlifyEnv = (
+    globalThis as { Netlify?: { env?: { get?: (key: string) => string | undefined } } }
+  ).Netlify?.env;
+  const raw = process.env[name] ?? netlifyEnv?.get?.(name);
+  if (!raw) return undefined;
+  const cleaned = raw.trim().replace(/^["']|["']$/g, "");
+  return cleaned || undefined;
+}
+
 export const sendContactEmail = createServerFn({ method: "POST" })
   .validator((data: ContactFormData) => data)
   .handler(async ({ data }: { data: ContactFormData }) => {
-    const apiKey = process.env["RESEND_API_KEY"];
-    if (!apiKey) {
+    const apiKey = getEnvVar("RESEND_API_KEY");
+    const toEmail = getEnvVar("CONTACT_TO_EMAIL") || "ig@aevivekk.in";
+
+    if (!apiKey || !apiKey.startsWith("re_")) {
+      console.error("RESEND_API_KEY is missing or malformed.");
       return {
         success: false,
-        error: "RESEND_API_KEY is not configured in environment variables. Please add RESEND_API_KEY to your .env file.",
+        code: "INVALID_CONFIG" as const,
+        toEmail,
+        error: `Email service is not configured. You can email ${toEmail} directly using the button below.`,
       };
     }
 
     const resend = new Resend(apiKey);
-    const toEmail = process.env["CONTACT_TO_EMAIL"] || "ig@aevivekk.in";
-    const fromEmail = process.env["RESEND_FROM_EMAIL"] || "AE.VIVEK <contact@aevivekk.in>";
+    const fromEmail = getEnvVar("RESEND_FROM_EMAIL") || "AE.VIVEK <contact@aevivekk.in>";
 
     try {
-      // 1. Send detailed inquiry notification to owner (ig@aevivekk.in)
+      // 1. Send detailed inquiry notification to owner
       const ownerRes = await resend.emails.send({
         from: fromEmail,
         to: [toEmail],
@@ -67,16 +81,23 @@ export const sendContactEmail = createServerFn({ method: "POST" })
 
       if (ownerRes.error) {
         console.error("Resend owner notification error:", ownerRes.error.message);
-        return { success: false, error: ownerRes.error.message };
+        const isAuthError = /api key|unauthorized|invalid/i.test(ownerRes.error.message);
+        return {
+          success: false,
+          code: isAuthError ? ("INVALID_KEY" as const) : ("SEND_FAILED" as const),
+          toEmail,
+          error: isAuthError
+            ? `Direct email delivery is temporarily unavailable. Please send your inquiry directly to ${toEmail} below.`
+            : ownerRes.error.message,
+        };
       }
 
-      // 2. Attempt Thank You email to sender (data.email)
-      // Note: Resend requires a verified domain to send emails to external recipients.
+      // 2. Attempt Thank You email to sender (requires verified domain in Resend)
       try {
         const senderRes = await resend.emails.send({
           from: fromEmail,
           to: [data.email],
-          subject: `Thank you for contacting AE.VIVEK`,
+          subject: "Thank you for contacting AE.VIVEK",
           html: `
             <div style="font-family: system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #111; border: 1px solid #e5e7eb; border-radius: 12px; background: #ffffff;">
               <h2 style="font-size: 20px; font-weight: 700; margin-top: 0; margin-bottom: 12px; color: #111;">Thank You for Reaching Out, ${escapeHtml(data.name)}!</h2>
@@ -96,7 +117,7 @@ export const sendContactEmail = createServerFn({ method: "POST" })
                 I will review your message and reply as soon as possible.
               </p>
               <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 24px 0;" />
-              <p style="font-size: 13px; color: #6b7280; margin: 0;">AE.VIVEK — Nature Videographer & Video Editor</p>
+              <p style="font-size: 13px; color: #6b7280; margin: 0;">AE.VIVEK — Nature Videographer &amp; Video Editor</p>
             </div>
           `,
         });
@@ -113,7 +134,9 @@ export const sendContactEmail = createServerFn({ method: "POST" })
       console.error("Failed to send email via Resend:", err);
       return {
         success: false,
-        error: err instanceof Error ? err.message : "An unexpected error occurred while sending email.",
+        code: "UNEXPECTED" as const,
+        toEmail,
+        error: `Could not send automatically right now. Please email ${toEmail} directly using the button below.`,
       };
     }
   });
